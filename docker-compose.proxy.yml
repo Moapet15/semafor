@@ -1,0 +1,50 @@
+version: "3.9"
+
+services:
+  red-app:
+    build: ./red
+    image: trafficlight/red:v1.0
+    container_name: red-app
+    expose:
+      - "80"
+    networks:
+      - traffic-light
+
+  yellow-app:
+    build: ./yellow
+    image: trafficlight/yellow:v1.0
+    container_name: yellow-app
+    expose:
+      - "80"
+    networks:
+      - traffic-light
+
+  green-app:
+    build: ./green
+    image: trafficlight/green:v1.0
+    container_name: green-app
+    expose:
+      - "80"
+    networks:
+      - traffic-light
+
+  nginx-proxy:
+    image: nginx:1.21
+    container_name: nginx-proxy
+    depends_on:
+      - red-app
+      - yellow-app
+      - green-app
+    ports:
+      - "3000:3000"
+      - "4000:4000"
+      - "5000:5000"
+    volumes:
+      - ./nginx/reverse-proxy.conf:/etc/nginx/conf.d/default.conf:ro
+    networks:
+      - traffic-light
+
+networks:
+  traffic-light:
+    external: true
+    name: traffic-light

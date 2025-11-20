@@ -1,0 +1,50 @@
+version: "3.9"
+
+services:
+  red-app:
+    build: ./red
+    image: trafficlight/red:v1.0
+    container_name: red-app-lb
+    expose:
+      - "80"
+    networks:
+      - traffic-light
+
+  yellow-app:
+    build: ./yellow
+    image: trafficlight/yellow:v1.0
+    container_name: yellow-app-lb
+    expose:
+      - "80"
+    networks:
+      - traffic-light
+
+  green-app:
+    build: ./green
+    image: trafficlight/green:v1.0
+    container_name: green-app-lb
+    expose:
+      - "80"
+    networks:
+      - traffic-light
+
+  nginx-load-balancer:
+    image: nginx:1.21
+    container_name: nginx-load-balancer
+    depends_on:
+      - red-app
+      - yellow-app
+      - green-app
+    ports:
+      - "80:80"
+    volumes:
+      - ./nginx/load-balancer.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./nginx/logs:/var/log/nginx
+      - ./nginx/.htpasswd:/etc/nginx/.htpasswd:ro
+    networks:
+      - traffic-light
+
+networks:
+  traffic-light:
+    external: true
+    name: traffic-light
