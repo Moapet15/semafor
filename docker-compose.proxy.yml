@@ -1,26 +1,36 @@
-version: "3.9"
+version: "3.9"   # Versió de l'esquema Docker Compose
 
 services:
-  red-app:
-    build: ./red
-    image: trafficlight/red:v1.0
-    container_name: red-app
-    expose:
-      - "80"
-    networks:
-      - traffic-light
 
+  # ────────────────────────────────
+  # 🔴 SERVEI RED-APP
+  # ────────────────────────────────
+  red-app:
+    build: ./red                  # Construeix la imatge des del Dockerfile de la carpeta ./red
+    image: trafficlight/red:v1.0  # Nom i tag de la imatge generada
+    container_name: red-app       # Nom del contenidor
+    expose:
+      - "80"                      # Exposa el port 80 dins la xarxa interna (NO al host)
+    networks:
+      - traffic-light             # Connecta el contenidor a la xarxa 'traffic-light'
+
+  # ────────────────────────────────
+  # 🟡 SERVEI YELLOW-APP
+  # ────────────────────────────────
   yellow-app:
-    build: ./yellow
+    build: ./yellow               # Construeix la imatge des de ./yellow
     image: trafficlight/yellow:v1.0
     container_name: yellow-app
     expose:
-      - "80"
+      - "80"                      # Port intern exposat per Nginx dins la xarxa
     networks:
       - traffic-light
 
+  # ────────────────────────────────
+  # 🟢 SERVEI GREEN-APP
+  # ────────────────────────────────
   green-app:
-    build: ./green
+    build: ./green                # Construeix la imatge des de ./green
     image: trafficlight/green:v1.0
     container_name: green-app
     expose:
@@ -28,23 +38,31 @@ services:
     networks:
       - traffic-light
 
+  # ────────────────────────────────
+  # 🌐 NGINX REVERSE PROXY
+  # ────────────────────────────────
   nginx-proxy:
-    image: nginx:1.21
-    container_name: nginx-proxy
-    depends_on:
+    image: nginx:1.21             # Imatge oficial de Nginx versió 1.21
+    container_name: nginx-proxy   # Nom del contenidor
+    depends_on:                   # Arrenca després de les apps de colors
       - red-app
       - yellow-app
       - green-app
     ports:
-      - "3000:3000"
+      - "3000:3000"               # Exposa el port 3000 de Nginx al host
       - "4000:4000"
       - "5000:5000"
     volumes:
       - ./nginx/reverse-proxy.conf:/etc/nginx/conf.d/default.conf:ro
+        # Mount de la configuració de Nginx al directori de configuració del contenidor
+        # ':ro' significa només lectura (read-only)
     networks:
-      - traffic-light
+      - traffic-light             # Xarxa compartida amb els altres serveis
 
+# ────────────────────────────────
+# 🌐 DEFINICIÓ DE LA XARXA
+# ────────────────────────────────
 networks:
   traffic-light:
-    external: true
-    name: traffic-light
+    external: true                # Docker Compose NO crearà la xarxa, ja ha d'existir
+    name: traffic-light           # Nom real de la xarxa externa
